@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1 and the generated code is what it generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated client is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff | head -200; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - name: crystal tool format changes nothing
+        run: |
+          crystal tool format src spec examples
+          git diff --exit-code || { echo "::error::run crystal tool format (and change scripts/generate.py for the generated files)"; exit 1; }
+      - name: The documentation builds
+        run: crystal docs
+
+  # The current Crystal and the oldest supported one on Linux and macOS, and the current one on Windows, against
+  # the mock of the API.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        crystal: [latest, "1.10.1"]
+        include:
+          - os: windows-latest
+            crystal: latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+      - run: crystal --version
+      - name: The mock of the API
+        run: |
+          python spec/mock_server.py mock-port.txt > mock.log 2>&1 &
+          for _ in $(seq 1 120); do [ -s mock-port.txt ] && break; sleep 0.5; done
+          [ -s mock-port.txt ] || { cat mock.log; echo "::error::the mock did not start"; exit 1; }
+          echo "MOCK_URL=http://127.0.0.1:$(cat mock-port.txt)" >> "$GITHUB_ENV"
+      - run: crystal spec --verbose --error-trace
+      - name: The example against the mock
+        run: crystal run examples/children.cr -- "$MOCK_URL/api/content/v1" 2 eng-GB | tee children.txt && test "$(wc -l < children.txt)" -eq 4
+      - name: The log of the mock
+        if: always()
+        run: cat mock.log || true
+
+  # A project takes the client as its users do: a dependency on this commit in shard.yml, then shards install.
+  consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: latest
+      - name: A project with the client as its dependency
+        run: |
+          mkdir -p consumer/src && cd consumer
+          cat > shard.yml <<YAML
+          name: consumer
+          version: 0.0.0
+          dependencies:
+            exponentialcms_client:
+              github: ${{ github.repository }}
+              commit: ${{ github.event.pull_request.head.sha || github.sha }}
+          YAML
+          cat > src/consumer.cr <<'CR'
+          require "exponentialcms_client"
+
+          client = ExponentialCMS::Client.new("https://www.example.com/api/content/v1")
+          puts "#{ExponentialCMS::VERSION} #{ExponentialCMS::SCHEMA_HASH} #{client.core.base_url}"
+          CR
+          shards install
+          crystal build src/consumer.cr -o consumer
+          ./consumer

@@ -1,0 +1,16 @@
+name: exponentialcms_client
+version: 0.0.1
+
+description: |
+  Crystal client of the Exponential CMS content REST API (/api/content/v1), generated from the kernel's headless
+  contract (OpenAPI 3.1): HTTP::Client and JSON::Serializable, no dependencies.
+
+authors:
+  - 7x <info@se7enx.com>
+
+crystal: ">= 1.10.0, < 2.0.0"
+
+license: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
+
+repository: https://github.com/se7enxweb/exponentialcms-client-crystal
+documentation: https://github.com/se7enxweb/exponentialcms-client-crystal#readme

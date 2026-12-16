@@ -1,0 +1,10 @@
+/lib/
+/bin/
+/.shards/
+/docs/
+/shard.lock
+/consumer/
+*.dwarf
+mock-port.txt
+mock.log
+children.txt
