@@ -309,20 +309,23 @@ def render_enum(out, name, kind, data):
     out.append("")
     out.append("      # The value as the API writes it.")
     out.append("      def to_wire : String")
+    # The clauses aligned as crystal tool format aligns them.
+    wire = list(data["members"]) + ([("Unknown", "unknown")] if kind == "response_enum" else [])
+    width = max(len(member) for member, _ in wire)
     out.append("        case self")
-    for member, value in data["members"]:
-        out.append(f"        in {member} then {json.dumps(value)}")
-    if kind == "response_enum":
-        out.append('        in Unknown then "unknown"')
+    for member, value in wire:
+        out.append(f"        in {member.ljust(width)} then {json.dumps(value)}")
     out.append("        end")
     out.append("      end")
     out.append("")
     out.append("      # The value of the text the API writes" + (", `Unknown` for one this client does not know." if kind == "response_enum" else "; nil for one it does not know."))
     out.append(f"      def self.from_wire(text : String) : self{'' if kind == 'response_enum' else '?'}")
+    width = max(len(json.dumps(value)) for _, value in data["members"])
     out.append("        case text")
     for member, value in data["members"]:
-        out.append(f"        when {json.dumps(value)} then {member}")
-    out.append(f"        else {'Unknown' if kind == 'response_enum' else 'nil'}")
+        out.append(f"        when {json.dumps(value).ljust(width)} then {member}")
+    otherwise = "Unknown" if kind == "response_enum" else "nil"
+    out.append(f"        else{' ' * (width + 7)}{otherwise}")
     out.append("        end")
     out.append("      end")
     if kind == "response_enum":

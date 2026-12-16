@@ -293,7 +293,7 @@ module ExponentialCMS
         case self
         in Internal then "internal"
         in External then "external"
-        in Unknown then "unknown"
+        in Unknown  then "unknown"
         end
       end
 
@@ -302,7 +302,7 @@ module ExponentialCMS
         case text
         when "internal" then Internal
         when "external" then External
-        else Unknown
+        else                 Unknown
         end
       end
 
@@ -612,30 +612,30 @@ module ExponentialCMS
       # The value as the API writes it.
       def to_wire : String
         case self
-        in BadRequest then "bad_request"
-        in Unauthorized then "unauthorized"
-        in Forbidden then "forbidden"
-        in NotFound then "not_found"
+        in BadRequest    then "bad_request"
+        in Unauthorized  then "unauthorized"
+        in Forbidden     then "forbidden"
+        in NotFound      then "not_found"
         in NotAcceptable then "not_acceptable"
-        in RateLimited then "rate_limited"
-        in Disabled then "disabled"
-        in Internal then "internal"
-        in Unknown then "unknown"
+        in RateLimited   then "rate_limited"
+        in Disabled      then "disabled"
+        in Internal      then "internal"
+        in Unknown       then "unknown"
         end
       end
 
       # The value of the text the API writes, `Unknown` for one this client does not know.
       def self.from_wire(text : String) : self
         case text
-        when "bad_request" then BadRequest
-        when "unauthorized" then Unauthorized
-        when "forbidden" then Forbidden
-        when "not_found" then NotFound
+        when "bad_request"    then BadRequest
+        when "unauthorized"   then Unauthorized
+        when "forbidden"      then Forbidden
+        when "not_found"      then NotFound
         when "not_acceptable" then NotAcceptable
-        when "rate_limited" then RateLimited
-        when "disabled" then Disabled
-        when "internal" then Internal
-        else Unknown
+        when "rate_limited"   then RateLimited
+        when "disabled"       then Disabled
+        when "internal"       then Internal
+        else                       Unknown
         end
       end
 
@@ -825,33 +825,33 @@ module ExponentialCMS
       # The value as the API writes it.
       def to_wire : String
         case self
-        in Path then "PATH"
-        in Published then "PUBLISHED"
-        in Modified then "MODIFIED"
-        in Section then "SECTION"
-        in Depth then "DEPTH"
+        in Path            then "PATH"
+        in Published       then "PUBLISHED"
+        in Modified        then "MODIFIED"
+        in Section         then "SECTION"
+        in Depth           then "DEPTH"
         in ClassIdentifier then "CLASS_IDENTIFIER"
-        in ClassName then "CLASS_NAME"
-        in Priority then "PRIORITY"
-        in Name then "NAME"
-        in NodeId then "NODE_ID"
+        in ClassName       then "CLASS_NAME"
+        in Priority        then "PRIORITY"
+        in Name            then "NAME"
+        in NodeId          then "NODE_ID"
         end
       end
 
       # The value of the text the API writes; nil for one it does not know.
       def self.from_wire(text : String) : self?
         case text
-        when "PATH" then Path
-        when "PUBLISHED" then Published
-        when "MODIFIED" then Modified
-        when "SECTION" then Section
-        when "DEPTH" then Depth
+        when "PATH"             then Path
+        when "PUBLISHED"        then Published
+        when "MODIFIED"         then Modified
+        when "SECTION"          then Section
+        when "DEPTH"            then Depth
         when "CLASS_IDENTIFIER" then ClassIdentifier
-        when "CLASS_NAME" then ClassName
-        when "PRIORITY" then Priority
-        when "NAME" then Name
-        when "NODE_ID" then NodeId
-        else nil
+        when "CLASS_NAME"       then ClassName
+        when "PRIORITY"         then Priority
+        when "NAME"             then Name
+        when "NODE_ID"          then NodeId
+        else                         nil
         end
       end
 
@@ -872,7 +872,7 @@ module ExponentialCMS
       # The value as the API writes it.
       def to_wire : String
         case self
-        in Asc then "ASC"
+        in Asc  then "ASC"
         in Desc then "DESC"
         end
       end
@@ -880,9 +880,9 @@ module ExponentialCMS
       # The value of the text the API writes; nil for one it does not know.
       def self.from_wire(text : String) : self?
         case text
-        when "ASC" then Asc
+        when "ASC"  then Asc
         when "DESC" then Desc
-        else nil
+        else             nil
         end
       end
 

@@ -145,7 +145,7 @@ if MOCK_URL
       invalid.cause.should be_a(JSON::ParseException)
 
       # The client goes on after an error answer.
-      client.get_content(57).value.id.should eq 57
+      client.get_content(57, lang: "eng-GB").value.id.should eq 57
     end
   end
 else
