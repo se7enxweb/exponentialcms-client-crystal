@@ -100,18 +100,23 @@ module ExponentialCMS
     # The address of a request: the base URL, the path segments (each percent-encoded) and the query, with the
     # client's language and image aliases when the operation takes them and the request sets none.
     def url(segments : Array(String), query : Array({String, String}), accepts_language : Bool = false,
-            accepts_image_aliases : Bool = false) : String
-      @base_url + suffix(segments, query, accepts_language, accepts_image_aliases)
+            accepts_image_aliases : Bool = false, encoded : Array(String) = [] of String) : String
+      @base_url + suffix(segments, query, accepts_language, accepts_image_aliases, encoded)
     end
 
-    # Sends a request and reads its answer as a *type*.
+    # Sends a request and reads its answer as a *type*. *method* is the HTTP method, *body* the JSON text of the
+    # request body (sent as `application/json`) and *encoded* the names of the query pairs whose value is
+    # percent-encoded already (a list parameter: its values comma separated).
     def execute(type : T.class, operation : String, segments : Array(String), query : Array({String, String}), *,
-                if_none_match : String?, accepts_language : Bool, accepts_image_aliases : Bool) : Response(T) forall T
-      target = @base_path + suffix(segments, query, accepts_language, accepts_image_aliases)
+                if_none_match : String?, accepts_language : Bool, accepts_image_aliases : Bool,
+                method : String = "GET", body : String? = nil,
+                encoded : Array(String) = [] of String) : Response(T) forall T
+      target = @base_path + suffix(segments, query, accepts_language, accepts_image_aliases, encoded)
       headers = HTTP::Headers{
         "Accept"     => "application/json, application/problem+json",
         "User-Agent" => @user_agent,
       }
+      headers["Content-Type"] = "application/json" if body
       # The token goes to the host of the base URL only: HTTP::Client does not follow redirects, so a 3xx is an
       # UnexpectedStatusError and the token never reaches another host.
       if authorization = @authorization
@@ -125,7 +130,7 @@ module ExponentialCMS
       meta = Meta.new(0)
       body = ""
       begin
-        @http.get(target, headers: headers) do |response|
+        @http.exec(method, target, headers: headers, body: body) do |response|
           meta = Meta.from(response)
           body = read_body(response)
         end
@@ -201,7 +206,7 @@ module ExponentialCMS
     private HEX = "0123456789ABCDEF"
 
     private def suffix(segments : Array(String), query : Array({String, String}), accepts_language : Bool,
-                       accepts_image_aliases : Bool) : String
+                       accepts_image_aliases : Bool, encoded : Array(String)) : String
       pairs = query.dup
       if accepts_language && (language = @language) && pairs.none? { |pair| pair[0] == "lang" }
         pairs << {"lang", language}
@@ -212,7 +217,8 @@ module ExponentialCMS
       String.build do |io|
         segments.each { |segment| io << '/' << Core.percent_encode(segment) }
         pairs.each_with_index do |(name, value), index|
-          io << (index == 0 ? '?' : '&') << Core.percent_encode(name) << '=' << Core.percent_encode(value)
+          text = encoded.includes?(name) ? value : Core.percent_encode(value)
+          io << (index == 0 ? '?' : '&') << Core.percent_encode(name) << '=' << text
         end
       end
     end

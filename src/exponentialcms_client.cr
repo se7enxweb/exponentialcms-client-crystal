@@ -14,7 +14,7 @@ require "uri"
 
 module ExponentialCMS
   # The version of this client.
-  VERSION = "0.0.1"
+  VERSION = "0.0.2"
 
   # The `User-Agent` of every request unless the client sets another.
   DEFAULT_USER_AGENT = "exponentialcms-client-crystal/#{VERSION}"
@@ -34,7 +34,7 @@ module ExponentialCMS
   # Reads the field *name* of a content as a value type of the contract (`Models::Image`, `Models::RichText`,
   # `Array(Models::ContentReference)` ...) or any type that reads JSON; nil when the content has no such field or
   # it is null. Raises `JSON::ParseException` when the field is not a *type*.
-  def self.field_as(type : T.class, content : Models::Content, name : String) : T? forall T
+  def self.field_as(type : T.class, content : Models::Content | Models::ContentBase, name : String) : T? forall T
     fields = content.fields.as_h?
     return nil if fields.nil?
     value = fields[name]?

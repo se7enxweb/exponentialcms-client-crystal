@@ -52,6 +52,11 @@ describe ExponentialCMS do
     page.links.self_.should eq "https://www.example.com/api/content/v1/locations/2/children?limit=2"
   end
 
+  it "a request body leaves out the fields that are nil" do
+    ExponentialCMS::Models::EditorialLocationMoveRequest.new(new_parent_node_id: 2).to_json.should eq %({"newParentNodeId":2})
+    ExponentialCMS::Models::EditorialLockAcquireRequest.new.to_json.should eq "{}"
+  end
+
   it "a host that does not answer is a transport failure" do
     client = ExponentialCMS::Client.new("http://127.0.0.1:1/api/content/v1")
     error = expect_raises(ExponentialCMS::TransportError) { client.get_version }
@@ -116,9 +121,31 @@ if MOCK_URL
 
     it "resolves a path, searches and reads the contract document" do
       client = mock_client
-      client.resolve_path("/about/company").value.class_identifier.should eq "article"
+      client.resolve("/about/company").value.class_identifier.should eq "article"
       client.search("hello world", parent_location_id: 2, cursor: "ZXhwOjk=").value.items.size.should eq 2
       client.get_open_api_document.value["openapi"].as_s.should eq "3.1.0"
+    end
+
+    it "sends a list parameter comma separated" do
+      mock_client.access_check(["content/read", "content/edit"]).meta.status.should eq 200
+    end
+
+    it "sends a request body as JSON with the method of the operation" do
+      client = mock_client
+      move = ExponentialCMS::Models::EditorialLocationMoveRequest.new(new_parent_node_id: 2)
+      result = client.editorial_location_move(59, move).value
+      result.status.should eq ExponentialCMS::Models::EditorialContentResultStatus::Done
+      result.node_id.should eq 59
+      result.version.should be_nil
+
+      wrong = ExponentialCMS::Models::EditorialLocationMoveRequest.new(new_parent_node_id: 3)
+      bad = expect_raises(ExponentialCMS::BadRequestError) { client.editorial_location_move(59, wrong) }
+      bad.problem.not_nil!.code.should eq ExponentialCMS::Models::ProblemCode::BadRequest
+
+      keep = ExponentialCMS::Models::EditorialLocationRemoveRequest.new(move_to_trash: false)
+      forbidden = expect_raises(ExponentialCMS::ForbiddenError) { client.editorial_location_remove(59, body: keep) }
+      forbidden.status.should eq 403
+      forbidden.problem.not_nil!.code.should eq ExponentialCMS::Models::ProblemCode::Forbidden
     end
 
     it "an error answer gives its problem details" do

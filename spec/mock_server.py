@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 FIXTURES = pathlib.Path(__file__).resolve().parent / "fixtures"
 BASE = "/api/content/v1"
-SCHEMA = "da5fb4df49c5"
+SCHEMA = "32822b8b68a6"
 
 
 def fixture(name):
@@ -92,9 +92,16 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/content/remote/a b/c" or self.path.startswith(BASE + "/content/remote/a%20b%2Fc"):
             return self.send(200, fixture("content.json"))
         if path == "/resolve":
-            if not self.expect(query.get("path") == "/about/company", f"query {query}"):
+            # what the client sends: the alias as urlAlias and as path
+            if not self.expect(query.get("urlAlias") == "/about/company" and query.get("path") == "/about/company",
+                               f"query {query}"):
                 return
             return self.send(200, fixture("content.json"))
+        if path == "/access/check":
+            # a list parameter: each value percent-encoded, comma separated
+            if not self.expect(url.query == "functions=content%2Fread,content%2Fedit", f"query {url.query}"):
+                return
+            return self.send(200, b'{}')
         if path == "/search":
             want = {"q": "hello world", "parentLocationId": "2", "cursor": "ZXhwOjk="}
             if not self.expect(query == want, f"query {query}"):
@@ -113,6 +120,35 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/content/500":
             return self.send(200, b'{"api":"one"}')
         return self.problem(404, "not_found", "Not found", path)
+
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length)
+        try:
+            return json.loads(raw), raw
+        except ValueError:
+            return None, raw
+
+    def do_POST(self):
+        body, raw = self.read_json()
+        if self.path != BASE + "/editorial/locations/59/move":
+            return self.problem(404, "not_found", "Not found", self.path)
+        if not self.expect(self.headers.get("Content-Type") == "application/json",
+                           f"Content-Type: {self.headers.get('Content-Type')}"):
+            return
+        if body != {"newParentNodeId": 2}:
+            return self.problem(400, "bad_request", "Bad request", raw.decode("utf-8", "replace"))
+        result = {"status": "DONE", "contentId": 57, "nodeId": 59, "version": None}
+        return self.send(200, json.dumps(result).encode())
+
+    def do_DELETE(self):
+        body, raw = self.read_json()
+        if self.path != BASE + "/editorial/locations/59":
+            return self.problem(404, "not_found", "Not found", self.path)
+        if not self.expect(body == {"moveToTrash": False}, f"body {raw!r}"):
+            return
+        return self.problem(403, "forbidden", "Forbidden", "Not allowed for this user")
 
 
 def main():
