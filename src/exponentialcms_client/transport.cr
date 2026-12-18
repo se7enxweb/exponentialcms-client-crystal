@@ -109,14 +109,14 @@ module ExponentialCMS
     # percent-encoded already (a list parameter: its values comma separated).
     def execute(type : T.class, operation : String, segments : Array(String), query : Array({String, String}), *,
                 if_none_match : String?, accepts_language : Bool, accepts_image_aliases : Bool,
-                method : String = "GET", body : String? = nil,
+                method : String = "GET", body request_body : String? = nil,
                 encoded : Array(String) = [] of String) : Response(T) forall T
       target = @base_path + suffix(segments, query, accepts_language, accepts_image_aliases, encoded)
       headers = HTTP::Headers{
         "Accept"     => "application/json, application/problem+json",
         "User-Agent" => @user_agent,
       }
-      headers["Content-Type"] = "application/json" if body
+      headers["Content-Type"] = "application/json" if request_body
       # The token goes to the host of the base URL only: HTTP::Client does not follow redirects, so a 3xx is an
       # UnexpectedStatusError and the token never reaches another host.
       if authorization = @authorization
@@ -130,7 +130,7 @@ module ExponentialCMS
       meta = Meta.new(0)
       body = ""
       begin
-        @http.exec(method, target, headers: headers, body: body) do |response|
+        @http.exec(method, target, headers: headers, body: request_body) do |response|
           meta = Meta.from(response)
           body = read_body(response)
         end
