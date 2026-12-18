@@ -101,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
             # a list parameter: each value percent-encoded, comma separated
             if not self.expect(url.query == "functions=content%2Fread,content%2Fedit", f"query {url.query}"):
                 return
-            return self.send(200, b'{}')
+            return self.send(200, b'{"items": []}')
         if path == "/search":
             want = {"q": "hello world", "parentLocationId": "2", "cursor": "ZXhwOjk="}
             if not self.expect(query == want, f"query {query}"):
