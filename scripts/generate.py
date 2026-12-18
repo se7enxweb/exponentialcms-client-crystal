@@ -185,7 +185,10 @@ class Contract:
 
     def model(self, name, schema, where):
         check_keys(schema, {"type", "properties", "required", "additionalProperties"}, where)
-        if schema.get("type") != "object":
+        # an object, or an object or null (the null is the field's: value_type makes it nilable)
+        kinds = schema.get("type")
+        kinds = [kinds] if isinstance(kinds, str) else list(kinds or [])
+        if [k for k in kinds if k != "null"] != ["object"]:
             fail(f"{where}: a schema that is not an object is not known")
         required = set(schema.get("required", []))
         unknown = required - set(schema.get("properties", {}))
