@@ -1,5 +1,5 @@
 name: exponentialcms_client
-version: 0.0.1
+version: 0.0.2
 
 description: |
   Crystal client of the Exponential CMS content REST API (/api/content/v1), generated from the kernel's headless

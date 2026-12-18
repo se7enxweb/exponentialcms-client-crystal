@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.2
+
+- Updated: The client is generated from the kernel's core contract `share/api/exponential-core.openapi.json`
+  (schema `32822b8b68a6`, published by se7enxweb/exponential since `d867300022`, before `da5fb4df49c5`), the read API with the editorial, media and access feature sets. The scripts take
+  `CONTRACT=core|extended` (default core).
+- Added: The operations of the editorial, media and access feature sets: drafts, versions, diff, locks, locations,
+  translations, approval, scheduling, preview tokens, uploads, image aliases and focal points, access checks.
+- Updated: `GET /resolve` takes `urlAlias`; `path` is deprecated and still accepted.
+- Updated: `Content` is one object schema instead of an `allOf`, every cacheable GET takes `If-None-Match`, and eztags
+  fields carry `<field>_tags`.
+- Added: Every operation of the contract is a method, POST, PUT, PATCH and DELETE too: a required request body is the argument after the parameters, an optional one the named argument `body`; a body is the class of its schema, written as JSON (a nil field is not sent) and sent as `application/json` with the method of the operation. Every class of `Models` has a keyword constructor.
+- Added: List parameters (`style: form, explode: false`) take an array and are sent comma separated, each value percent-encoded; a `oneOf` of several shapes or a list of several types is `JSON::Any`; validation keywords are read and left to the API.
+- Added: `Client#resolve(url_alias)` sends the alias as `urlAlias` and as `path`, which kernels from before `urlAlias` require; the mock of the specs expects both, and answers a POST and a DELETE with a body.
+- Updated: `Models::Content` is its own class (no longer an alias of `ContentBase`), with `field_as`. Version 0.0.2 in `shard.yml` and `ExponentialCMS::VERSION`. The Contract workflow authenticates the kernel API call with the workflow token, and a run dispatched on a branch commits the regenerated client to that branch.
+
 ## 0.0.1
 
 - Added: The Crystal client of the content REST API `/api/content/v1`, generated from the kernel's core contract

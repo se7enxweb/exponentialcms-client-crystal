@@ -22,7 +22,7 @@ release on Windows. Shards are installed straight from this repository; add to y
 dependencies:
   exponentialcms_client:
     github: se7enxweb/exponentialcms-client-crystal
-    version: ~> 0.0.1
+    version: ~> 0.0.2
 ```
 
 and run `shards install`.
@@ -48,11 +48,19 @@ begin
 rescue ExponentialCMS::NotFoundError
   puts "not there, or not readable"
 end
+
+move = ExponentialCMS::Models::EditorialLocationMoveRequest.new(new_parent_node_id: 2)
+puts client.editorial_location_move(59, move).value.status
 ```
 
-- Every operation of the contract is a method of `Client`: the required parameters are positional arguments, the
-  optional ones named arguments that default to nil: `limit`, `offset`, `cursor`, `sort`, `order`, `lang`,
-  `image_aliases`, `if_none_match` ... Names are the contract's in snake_case; a name that is a keyword of Crystal
+- Every operation of the contract is a method of `Client`, GET, POST, PUT, PATCH and DELETE alike (`get_content`,
+  `list_children`, `editorial_drafts_create`, `editorial_location_move`, `media_upload_sign`, `access_check` ...):
+  the required parameters are positional arguments, then the request body when the operation requires one; the
+  optional ones are named arguments that default to nil: `limit`, `offset`, `cursor`, `sort`, `order`, `lang`,
+  `image_aliases`, `if_none_match` ..., and `body` for an optional request body. A body is the class of its schema
+  (`Models::EditorialLocationMoveRequest.new(new_parent_node_id: 2)`; a field that is nil is not sent), written as
+  JSON; a list parameter is an array, sent comma separated. `client.resolve("/about-us")` reads the content at a URL
+  alias and sends it as `urlAlias` and as `path`, so that kernels from before `urlAlias` answer too. Names are the contract's in snake_case; a name that is a keyword of Crystal
   gets a trailing underscore (`class_:` for the class filter, `alias_`, `self_`, `next_`).
 - A method gives a `Response(T)`: `value` (a class of `ExponentialCMS::Models`) and `meta` (`ETag`,
   `X-Exponential-Schema`, `X-Exponential-Cache-Tags`, `X-Request-Id`, `X-RateLimit-Remaining`, `Retry-After`).
@@ -213,9 +221,9 @@ Every client, integration, library and tool with its registry, version and statu
 
 ## Versions
 
-The first version is 0.0.1 (`version` in `shard.yml`). A version is a tag `v<version>` on `main` with a GitHub
-release; a published version is never changed or replaced. The oldest supported Crystal release moves up only in a
-new version.
+The first version was 0.0.1; the current one is `version` in `shard.yml`. A version is a tag `v<version>` on `main`
+with a GitHub release; a published version is never changed or replaced. The oldest supported Crystal release moves
+up only in a new version.
 
 ## Licensing
 

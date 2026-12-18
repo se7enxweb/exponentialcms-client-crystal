@@ -33,5 +33,14 @@ module ExponentialCMS
     def close : Nil
       @core.close
     end
+
+    # The content at the URL alias *url_alias* (`/about-us`; `/` is the root of the siteaccess), with the options
+    # of `#resolve_path`. The alias is sent as `urlAlias` and as `path`: a current kernel takes `urlAlias` when
+    # both are there, and an older one, which asks for `path`, still answers.
+    def resolve(url_alias : String, *, lang : String? = nil, image_aliases : String? = nil,
+                if_none_match : String? = nil) : Response(Models::Content)
+      resolve_path(url_alias: url_alias, path: url_alias, lang: lang, image_aliases: image_aliases,
+        if_none_match: if_none_match)
+    end
   end
 end
