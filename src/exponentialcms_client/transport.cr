@@ -109,6 +109,7 @@ module ExponentialCMS
     # percent-encoded already (a list parameter: its values comma separated).
     def execute(type : T.class, operation : String, segments : Array(String), query : Array({String, String}), *,
                 if_none_match : String?, accepts_language : Bool, accepts_image_aliases : Bool,
+                if_match : String? = nil,
                 method : String = "GET", body request_body : String? = nil,
                 encoded : Array(String) = [] of String) : Response(T) forall T
       target = @base_path + suffix(segments, query, accepts_language, accepts_image_aliases, encoded)
@@ -125,6 +126,11 @@ module ExponentialCMS
       if etag = Core.non_empty(if_none_match)
         Core.check_header_value(etag, "if_none_match")
         headers["If-None-Match"] = etag
+      end
+      # If-Match: the ETag a write is about; 412 when it changed since
+      if etag = Core.non_empty(if_match)
+        Core.check_header_value(etag, "if_match")
+        headers["If-Match"] = etag
       end
 
       meta = Meta.new(0)
