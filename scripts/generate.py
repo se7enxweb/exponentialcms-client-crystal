@@ -273,7 +273,9 @@ class Contract:
             fail(f"{where}: a parameter of type {kind} is not known")
         if param["in"] not in ("path", "query", "header"):
             fail(f"{where}: a parameter in {param['in']} is not known")
-        if param["in"] == "header" and param["name"].lower() != "if-none-match":
+        # If-None-Match makes a read conditional (304 when the ETag is current), If-Match a write (412 when what it
+        # changes has changed since); the transport sends both
+        if param["in"] == "header" and param["name"].lower() not in ("if-none-match", "if-match"):
             fail(f"{where}: the header parameter {param['name']} is not known")
         return {
             "name": param["name"],
@@ -526,7 +528,7 @@ def render_operations(contract, operations):
                 out.append(f"      request_query << {{{name}, {text}}}")
             else:
                 out.append(f"      request_query << {{{name}, {text}}} unless {p['arg']}.nil?")
-        headers = [p for p in op["params"] if p["in"] == "header"]
+        headers = {p["name"].lower(): p for p in op["params"] if p["in"] == "header"}
         accepts_language = any(p["in"] == "query" and p["name"] == "lang" for p in op["params"])
         accepts_aliases = any(p["in"] == "query" and p["name"] == "imageAliases" for p in op["params"])
         if body:
@@ -538,7 +540,10 @@ def render_operations(contract, operations):
             out.append("        body: request_body,")
         if encoded:
             out.append(f"        encoded: [{', '.join(json.dumps(n) for n in encoded)}],")
-        out.append(f"        if_none_match: {headers[0]['arg'] if headers else 'nil'},")
+        none_match = headers.get("if-none-match")
+        out.append(f"        if_none_match: {none_match['arg'] if none_match else 'nil'},")
+        if "if-match" in headers:
+            out.append(f"        if_match: {headers['if-match']['arg']},")
         out.append(f"        accepts_language: {'true' if accepts_language else 'false'},")
         out.append(f"        accepts_image_aliases: {'true' if accepts_aliases else 'false'})")
         out.append("    end")

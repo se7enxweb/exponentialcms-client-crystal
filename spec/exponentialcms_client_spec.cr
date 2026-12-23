@@ -148,6 +148,12 @@ if MOCK_URL
       forbidden.problem.not_nil!.code.should eq ExponentialCMS::Models::ProblemCode::Forbidden
     end
 
+    it "sends If-Match when it is given" do
+      published = mock_client.editorial_drafts_publish(57, 4, if_match: %("c57-3")).value
+      published.status.should eq ExponentialCMS::Models::EditorialScheduleResultStatus::Published
+      published.deferred.should be_false
+    end
+
     it "an error answer gives its problem details" do
       client = mock_client
 
