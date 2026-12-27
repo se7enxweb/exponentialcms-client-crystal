@@ -98,6 +98,12 @@ if MOCK_URL
       related[0].main_location_id.should eq 62
       intro = ExponentialCMS.field_as(ExponentialCMS::Models::RichText, item, "intro").not_nil!
       intro.text.should eq "Hi"
+      tag = intro.custom_tags[0]
+      tag.name.should eq "factbox"
+      tag.attributes[0].value.should eq "Facts"
+      tag.children[0].name.should eq "note"
+      tag.children[0].tag.should be_nil
+      tag.children[0].text.should eq "Nested"
       item.field_as(ExponentialCMS::Models::Image, "empty").should be_nil
       item.field_as(ExponentialCMS::Models::Image, "missing").should be_nil
     end
